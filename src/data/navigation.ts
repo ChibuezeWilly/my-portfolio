@@ -42,7 +42,7 @@ export const socialLinks = [
 ];
 
 export const cvDownloadConfig = {
-  filePath: '/Main-Resume.pdf',
+  filePath: '/Resume.pdf',
   fileName: 'Chibueze-Williams-Obodo-CV.pdf',
   label: 'Download CV',
 };
