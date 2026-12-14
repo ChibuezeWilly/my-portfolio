@@ -32,12 +32,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const recipient = 'pricelesswilliams1234@gmail.com';
+    const recipient = process.env.PORTFOLIO_OWNER_EMAIL;
+    const sender = process.env.PORTFOLIO_FROM_EMAIL;
     const gmailAppPassword = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, '');
 
-    if (!gmailAppPassword) {
+    if (!gmailAppPassword || !recipient || !sender) {
       return NextResponse.json(
-        { error: 'Gmail sending is not configured yet. Please email directly at pricelesswilliams1234@gmail.com.' },
+        { error: 'Gmail sending is not configured yet. Please use another contact channel.' },
         { status: 503 },
       );
     }
@@ -48,13 +49,13 @@ export async function POST(req: NextRequest) {
       secure: false,
       requireTLS: true,
       auth: {
-        user: recipient,
+        user: sender,
         pass: gmailAppPassword,
       },
     });
 
     await transporter.sendMail({
-      from: { name: 'Chibueze Williams Obodo Portfolio', address: recipient },
+      from: { name: 'Chibueze Williams Obodo Portfolio', address: sender },
       to: recipient,
       replyTo: email,
       subject: subject?.trim() || `New Portfolio Message from ${name}`,
@@ -66,9 +67,9 @@ export async function POST(req: NextRequest) {
       message: 'Your message was sent. Thank you for reaching out.',
     });
   } catch (error) {
-    console.error('Gmail SMTP contact send failed:', error);
+    console.error('Gmail SMTP contact send failed:', error instanceof Error ? error.message : 'Unknown email delivery error');
     return NextResponse.json(
-      { error: 'Your message could not be sent. Please try again later or email directly at pricelesswilliams1234@gmail.com.' },
+      { error: 'Your message could not be sent. Please try again later.' },
       { status: 502 }
     );
   }

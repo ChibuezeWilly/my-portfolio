@@ -27,10 +27,10 @@ export function FeaturedProject({
       {/* Background Glow */}
       <div className="ambient-glow -top-32 -right-32 w-96 h-96 bg-[#FF6A00] opacity-[0.07]" />
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch relative z-10">
         {/* Left Column: Visual Artwork (7 cols) */}
         <div className="lg:col-span-7">
-          <div className="relative w-full aspect-[16/10] rounded-2xl overflow-hidden bg-zinc-950 border border-white/10 shadow-2xl group">
+          <div className="relative w-full min-h-[280px] sm:min-h-[380px] lg:h-full lg:min-h-[520px] rounded-2xl overflow-hidden bg-zinc-950 border border-white/10 shadow-2xl group">
             {project.image ? (
               <Image
                 src={project.image}

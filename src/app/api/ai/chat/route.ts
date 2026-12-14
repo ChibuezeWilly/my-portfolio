@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkRateLimit } from '@/lib/rate-limit';
-import { getProjectKnowledge, getGlobalKnowledge } from '@/lib/knowledge-retrieval';
+import { getRelevantKnowledge } from '@/lib/knowledge-retrieval';
 import { buildSystemPrompt, getStreamingChatResponse, ChatMessage } from '@/lib/ai-providers';
 
 export async function POST(req: NextRequest) {
@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const projectId: string | undefined = body.projectId || body.project_id;
     const message: string | undefined = body.message;
-    const incomingMessages: ChatMessage[] = body.messages || body.conversation_history || [];
+    const incomingMessages: ChatMessage[] = Array.isArray(body.messages || body.conversation_history) ? (body.messages || body.conversation_history) : [];
 
     if (!message && (!incomingMessages || incomingMessages.length === 0)) {
       return NextResponse.json(
@@ -30,12 +30,15 @@ export async function POST(req: NextRequest) {
 
     // Format chat history
     const messages: ChatMessage[] = incomingMessages.length > 0
-      ? incomingMessages
+      ? incomingMessages.filter((item) => item && ['user', 'assistant'].includes(item.role) && typeof item.content === 'string').slice(-8)
       : [{ role: 'user', content: message! }];
 
     // Enforce message length limits
     const lastMessage = messages[messages.length - 1];
-    if (lastMessage && lastMessage.content.length > 2000) {
+    if (!lastMessage || lastMessage.role !== 'user' || !lastMessage.content.trim()) {
+      return NextResponse.json({ error: 'Please enter a question.' }, { status: 400 });
+    }
+    if (lastMessage.content.length > 2000 || messages.some((item) => item.content.length > 2000)) {
       return NextResponse.json(
         { error: 'Message exceeds maximum length of 2000 characters.' },
         { status: 400 }
@@ -43,14 +46,17 @@ export async function POST(req: NextRequest) {
     }
 
     // 3. Retrieve Knowledge Context
-    const project = projectId ? getProjectKnowledge(projectId) : null;
-    const globalData = getGlobalKnowledge();
+    const documents = getRelevantKnowledge(lastMessage.content, projectId);
+    if (documents.length === 0 && projectId) {
+      const projectContext = getRelevantKnowledge(projectId, projectId);
+      documents.push(...projectContext);
+    }
 
     // 4. Build Structured System Prompt
-    const systemPrompt = buildSystemPrompt(project, globalData);
+    const systemPrompt = buildSystemPrompt(documents);
 
     // 5. Generate Streaming Response
-    const stream = await getStreamingChatResponse(systemPrompt, messages, project);
+    const stream = await getStreamingChatResponse(systemPrompt, messages);
 
     return new Response(stream, {
       headers: {
@@ -60,10 +66,10 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Error handling AI chat request:', error);
+    if (error instanceof Error) console.error('AI chat request failed:', error.message);
     return NextResponse.json(
-      { error: 'An unexpected error occurred while processing your request. Please try again.' },
-      { status: 500 }
+      { error: error instanceof Error ? error.message : 'An unexpected error occurred. Please try again.' },
+      { status: error instanceof Error && error.message.includes('busy') ? 429 : 503 }
     );
   }
 }

@@ -54,9 +54,9 @@ export function BriefProjectsSection() {
               className="relative p-5 sm:p-7 rounded-3xl bg-[#0B0B0D]/85 backdrop-blur-xl border border-white/[0.07] hover:border-[#FF6A00]/25 transition-colors duration-300 group flex flex-col justify-between shadow-lg shadow-black/20 overflow-hidden"
             >
               {/* Fire glow animating around the card border */}
-              <Link href={`/projects/${operonProject.slug}`} className="block relative z-10">
+              <Link href={`/projects/${operonProject.slug}`} className="relative z-10 grid lg:grid-cols-2 gap-6 items-stretch">
                 {/* Large image covering the div */}
-                <div className="relative w-full h-64 sm:h-96 md:h-[420px] rounded-2xl overflow-hidden bg-[#0D0D14] mb-6 border border-white/10 group-hover:scale-[1.01] transition-transform duration-500">
+                <div className="relative w-full h-64 sm:h-96 lg:h-full lg:min-h-[480px] rounded-2xl overflow-hidden bg-[#0D0D14] border border-white/10 group-hover:scale-[1.01] transition-transform duration-500">
                   <Image
                     src={operonProject.image || '/images/operon.svg'}
                     alt={operonProject.name}
@@ -68,7 +68,7 @@ export function BriefProjectsSection() {
                 </div>
 
                 {/* Info row */}
-                <div className="flex flex-col gap-4">
+                <div className="flex flex-col justify-center gap-4 py-2">
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                     <div>
                       <div className="flex items-center gap-2 mb-1">

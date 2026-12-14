@@ -5,6 +5,12 @@ import type { Project } from '@/types';
 import { ProjectDemoLink } from './project-demo-link';
 
 const projectNarratives: Record<string, { title: string; problem: string; approach: string; workflow: string[] }> = {
+  'content-radar': {
+    title: 'Research and Content Intelligence Workspace',
+    problem: 'Content ideas are more useful when tied to research sources and audience signals, but those steps can be scattered across separate workflows.',
+    approach: 'Content Radar connects topic research, source inspection, audience insight discovery, opportunity explanations, and content drafting. Its documented MCP tool list includes send_to_buffer for the Buffer integration. Framework, database, and detailed implementation ownership are not verified in this portfolio repository.',
+    workflow: ['Research a topic', 'Inspect the collected sources', 'Explore audience insights and opportunities', 'Generate ideas and drafts', 'Send content to Buffer through the documented integration'],
+  },
   operon: {
     title: 'AI Agent Creation & Operations Platform',
     problem: 'Building an agent is only one part of the work. Teams also need a way to configure it, connect the context and tools it needs, test its behavior, and understand what happened during a run.',

@@ -1,0 +1,13 @@
+{
+  "name": "Content Radar",
+  "slug": "content-radar",
+  "verified": false,
+  "overview": "A content intelligence workflow connecting topic research, audience insights, content opportunities, ideas, and drafts.",
+  "problem": "Market research, audience understanding, and content drafting can be disconnected, making it difficult to trace content ideas to evidence.",
+  "solution": "The supplied project brief describes research source inspection, audience insight discovery, explained opportunities, idea generation, and draft generation, with an MCP server for compatible AI clients.",
+  "features": ["Topic-based market research and research-source traceability", "Audience insight discovery", "Content opportunity discovery and explanation", "Evidence-backed content ideas and drafts", "MCP tools: research_topic, get_research_sources, get_content_opportunities, explain_opportunity, get_audience_insights, generate_content_ideas, create_content_draft, send_to_buffer"],
+  "integrations": ["Buffer publishing integration via send_to_buffer tool"],
+  "technologies": ["MCP", "LLM integrations", "Retrieval", "Buffer API"],
+  "implementation_status": "Product capabilities and MCP tool names are documented in the supplied project brief. Framework, database, deployment, and detailed personal implementation ownership are not verified in this repository.",
+  "metadata": {"category":"project","project":"Content Radar","source":"User-provided project brief; no implementation repository in this portfolio","last_updated":"2026-12-14","visibility":"public"}
+}

@@ -37,7 +37,10 @@ export function AiPanel({ project, onClose, initialMode = 'chat' }: AiPanelProps
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [showForwardForm, setShowForwardForm] = useState(false);
+  const [visitorName, setVisitorName] = useState('');
+  const [visitorEmail, setVisitorEmail] = useState('');
+  const [forwardStatus, setForwardStatus] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const questionInputRef = useRef<HTMLTextAreaElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -53,9 +56,10 @@ export function AiPanel({ project, onClose, initialMode = 'chat' }: AiPanelProps
           ? `${projectContext}\n\n**Architecture:** ${project.architecture}\n\nAsk me anything about the design or implementation.`
           : `${projectContext}\n\nI can walk you through the architecture, tradeoffs, and implementation details. What would you like to explore?`,
     };
+    // Reset the chat when its selected project changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMessages([initialGreeting]);
-    setError(null);
-  }, [project.id, initialMode]);
+  }, [project, initialMode]);
 
   // Scroll to bottom on new messages
   useEffect(() => {
@@ -68,7 +72,6 @@ export function AiPanel({ project, onClose, initialMode = 'chat' }: AiPanelProps
 
     setInput('');
     if (questionInputRef.current) questionInputRef.current.style.height = '48px';
-    setError(null);
 
     const userMessage: ChatMessage = { role: 'user', content: textToSend };
     const updatedMessages = [...messages, userMessage];
@@ -90,7 +93,7 @@ export function AiPanel({ project, onClose, initialMode = 'chat' }: AiPanelProps
         body: JSON.stringify({
           projectId: project.id,
           message: textToSend,
-          messages: updatedMessages,
+          messages: updatedMessages.slice(1),
         }),
         signal: abortController.signal,
       });
@@ -106,29 +109,40 @@ export function AiPanel({ project, onClose, initialMode = 'chat' }: AiPanelProps
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
-      let streamedContent = '';
+      let buffer = '';
+      let streamFinished = false;
 
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
 
-        const chunk = decoder.decode(value, { stream: true });
-        const lines = chunk.split('\n');
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() || '';
 
         for (const line of lines) {
           if (line.startsWith('data: ')) {
             const dataStr = line.replace('data: ', '').trim();
-            if (dataStr === '[DONE]') break;
+            if (dataStr === '[DONE]') {
+              streamFinished = true;
+              break;
+            }
 
             try {
               const parsed = JSON.parse(dataStr);
+              if (parsed.error) {
+                setMessages((prev) => {
+                  const copy = [...prev];
+                  copy[assistantIndex] = { role: 'assistant', content: (copy[assistantIndex]?.content || '') + `\n\n${parsed.error}` };
+                  return copy;
+                });
+              }
               if (parsed.text) {
-                streamedContent += parsed.text;
                 setMessages((prev) => {
                   const copy = [...prev];
                   copy[assistantIndex] = {
                     role: 'assistant',
-                    content: streamedContent,
+                    content: (copy[assistantIndex]?.content || '') + parsed.text,
                   };
                   return copy;
                 });
@@ -138,11 +152,14 @@ export function AiPanel({ project, onClose, initialMode = 'chat' }: AiPanelProps
             }
           }
         }
+        if (streamFinished) break;
+      }
+      if (!streamFinished && !abortController.signal.aborted) {
+        throw new Error('The response stream ended unexpectedly. Please try again.');
       }
     } catch (err: unknown) {
       if ((err as Error)?.name !== 'AbortError') {
         const errMsg = (err as Error)?.message || 'Failed to stream response.';
-        setError(errMsg);
         setMessages((prev) => {
           const copy = [...prev];
           copy[assistantIndex] = {
@@ -164,6 +181,19 @@ export function AiPanel({ project, onClose, initialMode = 'chat' }: AiPanelProps
       abortControllerRef.current = null;
       setIsLoading(false);
     }
+  };
+
+  const forwardQuestion = async () => {
+    const question = [...messages].reverse().find((item) => item.role === 'user')?.content;
+    if (!question) return;
+    setForwardStatus('');
+    try {
+      const response = await fetch('/api/ai/escalate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question, name: visitorName, email: visitorEmail, context: messages }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Could not forward the question.');
+      setForwardStatus('Your question was forwarded to Williams.');
+      setShowForwardForm(false);
+    } catch (err) { setForwardStatus((err as Error).message); }
   };
 
   const handleClear = () => {
@@ -255,24 +285,24 @@ export function AiPanel({ project, onClose, initialMode = 'chat' }: AiPanelProps
               >
                 {isAi ? (
                   <div className="prose prose-invert prose-sm max-w-none prose-p:leading-relaxed prose-pre:bg-black/60 prose-pre:border prose-pre:border-white/10">
-                    <ReactMarkdown>{msg.content || '...'}</ReactMarkdown>
+                    <ReactMarkdown>{msg.content || (isLoading ? 'Thinking…' : '')}</ReactMarkdown>
                   </div>
                 ) : (
                   <p>{msg.content}</p>
                 )}
 
                 {/* Unknown information fallback action */}
-                {containsUnknown && (
+                  {containsUnknown && (
                   <div className="mt-3 pt-3 border-t border-white/10 flex items-center justify-between">
                     <span className="text-xs text-zinc-400">
                       Want to inquire directly?
                     </span>
                     <a
-                      href="mailto:pricelesswilliams1234@gmail.com"
+                      href="/contact"
                       className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#FF6A00] text-white text-xs font-semibold hover:bg-[#FF8533] transition-colors"
                     >
                       <Mail className="w-3.5 h-3.5" />
-                      <span>Message Chibueze Williams Obodo</span>
+                      <span>Contact Williams</span>
                     </a>
                   </div>
                 )}
@@ -335,6 +365,18 @@ export function AiPanel({ project, onClose, initialMode = 'chat' }: AiPanelProps
             </button>
           ))}
         </div>
+      </div>
+
+      <div className="shrink-0 px-4 pt-3 bg-zinc-950/95">
+        {!showForwardForm ? <button type="button" onClick={() => { setShowForwardForm(true); setForwardStatus(''); }} className="text-xs text-zinc-400 hover:text-[#FF9A5C]">Can’t find a verified answer? Forward a question to Williams</button> : (
+          <div className="max-w-5xl mx-auto flex flex-wrap gap-2 items-center">
+            <input value={visitorName} onChange={(e) => setVisitorName(e.target.value)} maxLength={120} placeholder="Name (optional)" className="min-w-28 flex-1 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-white" />
+            <input value={visitorEmail} onChange={(e) => setVisitorEmail(e.target.value)} maxLength={254} type="email" placeholder="Email (optional)" className="min-w-36 flex-1 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-white" />
+            <button type="button" onClick={forwardQuestion} className="rounded-lg bg-[#FF6A00] px-3 py-2 text-xs font-semibold text-white">Forward latest question</button>
+            <button type="button" onClick={() => setShowForwardForm(false)} className="text-xs text-zinc-400">Cancel</button>
+          </div>
+        )}
+        {forwardStatus && <p role="status" className="mt-1 text-xs text-zinc-300">{forwardStatus}</p>}
       </div>
 
       {/* Input Area */}

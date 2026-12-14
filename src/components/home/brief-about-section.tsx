@@ -305,7 +305,7 @@ export function BriefAboutSection() {
               <div className="flex flex-col relative z-10">
                 {experiencesList.map((exp, index) => (
                   <div
-                    key={exp.role}
+                    key={`${exp.role}-${exp.company}-${exp.period}`}
                     className={`py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-sm ${index !== experiencesList.length - 1
                       ? 'border-b border-white/10'
                       : ''
