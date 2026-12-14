@@ -1,6 +1,9 @@
 {
   "name": "Content Radar",
   "slug": "content-radar",
+  "github": "https://github.com/ChibuezeWilly/AI-Powered-Cross-Platform-Content-Repurposing",
+  "liveUrl": "https://ai-powered-cross-platform-content-r.vercel.app/",
+  "backendUrl": "https://ai-powered-cross-platform-content.onrender.com",
   "verified": false,
   "overview": "A content intelligence workflow connecting topic research, audience insights, content opportunities, ideas, and drafts.",
   "problem": "Market research, audience understanding, and content drafting can be disconnected, making it difficult to trace content ideas to evidence.",
